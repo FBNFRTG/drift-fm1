@@ -16,7 +16,7 @@ static uint32_t drift_cfg_sig(void){
 static void drift_release(void){uint32_t i;for(i=0;i<128;i++)if(drift_gen.off[i]){trk_note_off(&trk[0],i);drift_gen.off[i]=0;}}
 static void drift_restart(void){drift_release();drift_gen.pos=0;drift_gen.was_playing=0;}
 static uint8_t drift_nearest(int note){uint32_t i,b=0;int best=999;for(i=0;i<drift_gen.pool_n;i++){int d=drift_gen.pool[i]-note;if(d<0)d=-d;if(d<best){best=d;b=i;}}return drift_gen.pool[b];}
-static uint32_t drift_loop_samples(void){return beat_samples()*4u*(uint32_t)clamp(trk[0].p[P_DLEN],1,16);}
+static uint32_t drift_loop_samples(void){return beat_samples()*(trk[0].p[P_DMODE]==1?(uint32_t)clamp(trk[0].p[P_DSTEPS],1,64):4u*(uint32_t)clamp(trk[0].p[P_DLEN],1,16));}
 /* Scale-degree movement: append-only values keep old patch directions intact. */
 static int drift_degree(uint32_t direction,uint32_t i){
  if(!direction)return 0;
@@ -133,7 +133,9 @@ static void drift_fire_range(uint32_t start,uint32_t end,uint32_t len){
   }
  }
 }
+#include "drift_performance.c"
 static void drift_tick(uint32_t n){
+ if(trk[0].p[P_DMODE]){drift_custom_tick(n);return;}dr_last_mode=0;
  uint32_t i,len,end;
  if(!drift_gen.count || drift_gen.sig!=drift_cfg_sig()){drift_release();drift_generate();}
  if(!song.playing){if(drift_gen.was_playing)drift_release();drift_gen.was_playing=0;drift_gen.pos=0;return;}

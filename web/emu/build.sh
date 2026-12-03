@@ -29,3 +29,7 @@ echo "emu: build/emu ($(wc -c < build/emu/felucca.wasm | tr -d ' ') B wasm, $VER
 
 mkdir -p build/emu/install
 cp web/install/index.html web/install/app.js web/install/fm1ota.js web/install/fm1pkg.js build/emu/install/
+
+mkdir -p build/emu/backup
+cp web/backup/index.html web/backup/app.js web/backup/backup.js build/emu/backup/
+

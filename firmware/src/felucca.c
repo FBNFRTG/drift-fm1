@@ -39,8 +39,9 @@
 #endif
 #define FM1_CPU1_USED FELUCCA_CPU2   /* hal/fm1_sys.h: the second core is built in; every reset holds it first (its
                                       * waiting loop is in RAM the ROM and the SPL use at boot) */
+#define DRIFT_BACKUP_SAVED_ONLY 1 /* DRIFT archives saved banks, not Felucca live projects. */
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "DRIFT 0.9.6" /* shown in the menu, the console and the editor; build.py --release X.Y */
+#define FELUCCA_VERSION "DRIFT 1.1.0" /* shown in the menu, the console and the editor; build.py --release X.Y */
 #endif
 #if FELUCCA_OTA && !FELUCCA_FLASH
 #error "FELUCCA_OTA needs FELUCCA_FLASH"
@@ -80,6 +81,8 @@
 #include "fx.c"
 
 /* ------------------------------------------------- MIDI, sequencer --- */
+#define FELUCCA_USB_HOST 1
+#define FELUCCA_USB_HOST_NAME 1
 #include "usb.c"
 #if FELUCCA_UART
 #include "midi_uart.c"
@@ -108,6 +111,7 @@
 #endif
 #include "upreset.c"             /* user presets (RAM mirror; flash with FELUCCA_FLASH) */
 #include "project.c"
+#include "drift_store.c"
 #if FELUCCA_OTA
 #include "ota.c"
 #include "ota_hw.c"

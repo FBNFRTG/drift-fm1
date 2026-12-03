@@ -114,3 +114,7 @@ by those owners.
 ## Radio
 
 Felucca never enables the Bluetooth / Wi-Fi radio of the hardware.
+
+## USB host/device driver (1.1.0)
+
+`firmware/src/usb.c`, `usb_host.c`, `usb_host_desc.h`, `firmware/hal/fm1_usb.h` and `tests/usb_host_test.c` derive from https://github.com/hugelton/felucca-bsp at commit 1469240242ff4bd7a5d8b0fe4ea910cb3c894daa (MPL-2.0). Authors include Leo Kuroshita / Hügelton Instruments, Kerem Kilic / Ellic Studio and Adrien Tibi / Recursive Field Instruments. See LICENSES/felucca-bsp-MPL-2.0.txt and LICENSES/felucca-bsp-NOTICE.txt. DRIFT integration edits: include paths, host enablement, page controls, main-loop task and disconnect cleanup. DRIFT remains GPL-3.0-only overall; imported files retain MPL-2.0 notices.

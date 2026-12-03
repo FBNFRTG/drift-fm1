@@ -12,9 +12,9 @@ int main(void){
  for(int j=0;j<4;j++){web_enc(EN_K1+j,127);tick();assert(trk[0].p[ids[j]]==127);}
  assert(!up_store(0,"TAPE TEST"));up_boot();drift_load(256);for(int j=0;j<4;j++)assert(trk[0].p[ids[j]]==127);
  up_rec_t old=*up_rec(0);old.packed[141]=0;int16_t v[P_COUNT];up_values(&old,v);for(int j=0;j<4;j++)assert(v[ids[j]]==0);
- drift_page=D_TAPE;tap(B_FX);assert(drift_page==D_TYPES);tap(B_FX);assert(drift_page==D_FX);
+ drift_page=D_TAPE;tap(B_FX);assert(drift_page==D_TYPES);tap(B_FX);assert(drift_page==D_FILTER);tap(B_FX);assert(drift_page==D_FX);
  reset_tape();for(int i=-200000;i<=200000;i+=17){int32_t l=i,r=-i;drift_tape_sample(&l,&r);assert(l==i&&r==-i);}
- puts("PASS: four-page routing, all four knobs, saved/reloaded values, old patch migration to OFF, exact bypass including headroom.");
+ puts("PASS: five-page routing, all four knobs, saved/reloaded values, old patch migration to OFF, exact bypass including headroom.");
  for(int mode=0;mode<8;mode++){
   reset_tape();if(mode>0&&mode<5)trk[0].p[ids[mode-1]]=127;if(mode==7)trk[0].p[P_DWARM]=127;if(mode==5)for(int j=0;j<4;j++)trk[0].p[ids[j]]=127;
   char path[64];snprintf(path,sizeof path,"build/tape-response-%d.f32",mode);FILE *f=fopen(path,"wb");assert(f);

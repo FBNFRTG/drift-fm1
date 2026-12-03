@@ -10,7 +10,7 @@
  *         every pair (OSC 2 alone at 127)
  *   SUB   OSC 1 a saw, OSC 2 a square an octave below it (detuned by DTN in cents as before): MIX (shown SUB) is the
  *         sub oscillator's level */
-static const char *const N_ANALOG_WAVE[] = {"SAW", "SQR", "TRI", "SIN", "PWM", "SYNC", "SUB", "SAMPLE 1", "SAMPLE 2", "SAMPLE 3", "STRING", "RESONATOR", "BOWED", "AIR"};
+static const char *const N_ANALOG_WAVE[] = {"SAW", "SQR", "TRI", "SIN", "PWM", "SYNC", "SUB", "SAMPLE 1", "SAMPLE 2", "SAMPLE 3", "STRING", "RESONATOR", "BOWED", "AIR", "VEIL", "REED"};
 enum { AW_SYNC = 5, AW_SUB = 6 };
 static const param_desc_t ANALOG_SYNC = {"SYNC", F_INT, 0, 127, 10, 0, 0};   /* DTN's range and default */
 static const param_desc_t ANALOG_SUB = {"SUB", F_PCT, 0, 127, 64, 0, 0};      /* MIX's */
@@ -46,7 +46,7 @@ static const param_desc_t *analog_desc(const track_t *t, uint32_t k)
     return 0;
 }
 
-static void analog_note_on(track_t *t, voice_t *v)
+static void analog_note_on_single(track_t *t, voice_t *v)
 {
 #ifdef DRIFT_SAMPLES
     drift_osc_phase[t-trk][v-t->v]=0;
@@ -204,7 +204,7 @@ static __attribute__((noinline)) void analog_render_f(track_t *t, voice_t *v, in
     analog_osc(t, v, out, n, m, (uint32_t)t->p[P_FTYPE]);
 }
 
-static void analog_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+static void analog_render_single(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
 #ifdef DRIFT_SAMPLES
     if(drift_wave_tag[t-trk][v-t->v]!=(uint8_t)(t->p[P_E0]+1)){v->active=0;return;}
@@ -217,6 +217,29 @@ static void analog_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         analog_render_f(t, v, out, n, m);
     else
         analog_osc(t, v, out, n, m, 0);
+}
+
+/* OSC2 owns the otherwise unused second part's voice and physical-model memory.
+ * It is inactive outside this wrapper, so the ordinary part renderer skips it. */
+static void drift_aux_params(const track_t *t){
+ track_t *a=&trk[1];memcpy(a->p,t->p,sizeof a->p);a->engine=a->eng_req=0;
+ a->p[P_E0]=t->p[P_D2W]-1;a->p[P_E1]=t->p[P_D2SHAPE];a->p[P_E2]=t->p[P_D2SOFT];
+ a->p[P_D2W]=0;a->p[P_DLV1]=127;a->p[P_MUTE]=1;eng_mem_owner[1]=1;
+}
+static void analog_note_on(track_t *t,voice_t *v){
+ analog_note_on_single(t,v);
+ if(t==&trk[0]&&t->p[P_D2W]){uint32_t k=v-t->v;drift_aux_params(t);voice_t *a=&trk[1].v[k];memcpy(a,v,sizeof *a);a->note=(uint8_t)clamp((int)v->note+t->p[P_D2T]-64,0,127);analog_note_on_single(&trk[1],a);a->active=0;}
+}
+static void analog_render(track_t *t,voice_t *v,int32_t *out,uint32_t n,const vmod_t *m){
+ if(t!=&trk[0]||!t->p[P_D2W]||!t->p[P_D2LV]){analog_render_single(t,v,out,n,m);return;}
+ int32_t mainbuf[CTL]={0},auxbuf[CTL]={0};if(n>CTL)n=CTL;
+ analog_render_single(t,v,mainbuf,n,m);drift_aux_params(t);
+ voice_t *a=&trk[1].v[v-t->v];a->active=1;vmod_t mod=*m;
+ mod.inc=drift_osc_inc(t,m);mod.pitch16=clamp(m->pitch16+(t->p[P_D2T]-64)*16,0,2047);
+ analog_render_single(&trk[1],a,auxbuf,n,&mod);a->active=0;
+ if(t->p[P_E0]>=7&&t->p[P_E0]<=9&&t->p[P_D2W])v->active=1;
+ int total=t->p[P_DLV1]+t->p[P_D2LV];
+ for(uint32_t i=0;i<n;i++){int32_t sum=mainbuf[i]+auxbuf[i]*t->p[P_D2LV]/127;out[i]+=total>127?sum*127/total:sum;}
 }
 
 static const preset_t ANALOG_PRESETS[] = { /* DRIFT ambient bank, 2026 */

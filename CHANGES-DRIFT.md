@@ -1,5 +1,42 @@
 # DRIFT changelog
 
+## 1.1.0 — USB MIDI host
+
+- Port USB device/host driver from felucca-bsp 1469240242ff4bd7a5d8b0fe4ea910cb3c894daa; retain MPL notices. Add GLO 2/2 CONNECTIONS, explicit DEVICE/HOST selection and status/name. Boot remains DEVICE; loader is host-disabled.
+- Disconnect clears pending MIDI and held notes. Host requires external power; one class-compliant full-speed MIDI 1.0 device, direct or one hub.
+- No internal BLE implementation: external computer/receiver required. Hardware keyboard compatibility remains pending.
+
+## 1.0.1 — Arpeggiator and step overview
+
+- ARP knob 1: Off / On / Latch; knob 4: 18 straight, dotted and triplet note divisions. Existing stored arp settings remain readable.
+- Step editor shows 16 steps per window; knob 2 opens microsteps, another knob returns to overview without changing the cursor.
+- Remove Impressum from main navigation; retain footer links.
+
+## 1.0.0 — Performance and sequencer update
+
+- SEQ groups all sequencer pages: Euclidean, quarter-note Steps with 16 microsteps, and overdubbing Tape Loop. 64 note events saved per patch; legacy patch/sample addresses retained.
+- ARP provides 13 patterns, 1–4 octaves and latch independently of transport.
+- EDIT holds both oscillators; all sources available on oscillator 2. Add sustained VEIL and REED.
+- GLO selects global/patch tempo and scale; default global BPM 80. SELECT navigates pages, with patch tempo on HOME only.
+- Filter moves to FX page 5. Updated diagrams and scale source labels.
+- Backup v2 includes saved patterns, imports v1 by clearing the absent pattern banks. Site-wide navigation and rewritten manual.
+- Actual hardware performance and update verification remain pending.
+
+## 0.9.7 — Backup catalogue fix
+
+- Decouple saved-bank backup capture from Felucca live-project serialization, whose fixed payload is too small for DRIFT’s parameter count and also rejects CHAOS above 127. Live-project object 0 is intentionally empty and cannot be imported.
+- Keep patch/sample/settings storage unchanged; accept archives from DRIFT 0.9.6 and 0.9.7.
+- Distinguish device status 2 (legacy capture failure), status 3 (busy), other device errors and truncated responses.
+- Add actual C firmware tests reproducing the old capture failure and covering all factory patches with extended CHAOS.
+
+
+## Web tools — 1 December 2026
+
+- Add USB Backup & Restore for saved patch banks, settings/favourites and three sample slots.
+- Version-locked JSON format, object/CRC validation, explicit replacement confirmation, read-back verification and stop-on-error.
+- Firmware 0.9.6 and WASM binaries unchanged.
+- Add mocked protocol tests including interrupted restore/retry, empty slots and malformed files. Hardware test pending.
+
 ## 0.9.6 — Musical sequence TIME
 
 - Replace previous swing/jitter/clustering with progressively activated rhythmic pairs on a 1/32 grid: straight and dotted lengths, short subdivisions and rests.

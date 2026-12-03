@@ -1,6 +1,6 @@
 # DRIFT
 
-Version 0.9.6 replaces sequence TIME with deterministic musical rhythms. Zero keeps the evenly distributed Euclidean pattern; increasing values introduce short/long rhythmic pairs, dotted notes, shorter subdivisions and rests. Notes and probability stay fixed. The piano roll displays per-note duration, and live changes preserve the playhead.
+Version 1.1.0 adds experimental USB MIDI host mode on GLO 2/2. Boot remains in DEVICE mode for installation, backup and computer audio. A powered hub/adapter may still be necessary with battery-powered keyboards; direct SMK-25 operation has not been hardware-tested.
 
 **An ambient instrument for M-VAVE FM-1.** Classic synth sounds, warm basses, pads and plucks, with a repeating generative Euclidean sequencer. Minimal monochrome interface, one sequencer track and eight voices.
 
@@ -26,24 +26,25 @@ By **Fabian Freitag**. Based on [Felucca](https://github.com/hugelton/Felucca) b
 | --- | --- |
 | HOME / PATCHES | Patch list / select patch; HOME again opens delete confirmation |
 | REC / SAVE | Favourite / save patch |
-| GLO | Oscillator 1 / oscillator 2 |
-| ENV / EDIT / LFO | ADSR / filter / modulation |
-| FX | Delay / Reverb / Tape / Misc |
+| EDIT | Oscillator 1 / oscillator 2 |
+| GLO | Global/Patch BPM, Global BPM, Global/Patch scale / Connections |
+| ENV / LFO | ADSR / modulation |
+| FX | Delay / Reverb / Tape / Misc / Filter |
 | SCL | Root, scale and range / scale LEDs and scale-only mode |
-| ARP / SEQ | Sequence 1 / sequence 2 |
-| SELECT / ALGORITHM | Tempo / low-pass filter |
+| ARP / SEQ | Arpeggiator / Euclidean, Step or Tape Loop |
+| SELECT / ALGORITHM | Page navigation (Patch BPM on HOME) / low-pass filter |
 | PLAY / OCT− / OCT+ | Transport / live keyboard octave |
 
 See the [English manual](https://www.fbnfrtg.de/tools/fm1/drift/manual.html) or [detailed German notes](README-DRIFT.md).
 
 ## Install and release status
 
-Release **0.9.6**, identity **FM-1_983**, update loader **ota-FM-1_983**. This identity stays fixed across versions.
+Release **1.1.0**, identity **FM-1_983**, update loader **ota-FM-1_983**. This identity stays fixed across versions.
 Use the `.fwsc` attached to a GitHub release, or the website installer in desktop Chrome or Edge over HTTPS. Keep power and USB connected during installation.
 
-Software build, native synthesis/persistence, WebAssembly and simulated update/loader checks passed for the supplied 0.9.6 binary. Physical installation, outgoing updates and recovery for this exact release still require verification on a real FM-1 before Firmware Hub submission. Earlier user-tested builds do not replace testing this package.
+Software build, native synthesis/persistence, WebAssembly and simulated update/loader checks passed for the supplied 1.1.0 binary. Physical installation, outgoing updates and recovery for this exact release still require verification on a real FM-1 before Firmware Hub submission. Earlier user-tested builds do not replace testing this package.
 
-Existing patches with TIME above zero intentionally use the new rhythm; TIME 0 is unchanged. The 0.9.6 update retains the DRIFT 0.8 patch/sample storage layout. New CHAOS values use spare bytes; older firmware cannot reproduce all new settings. Nonzero CHAOS patterns and FX colour can change after this update. Other firmwares' projects and samples are not guaranteed compatible. Back up your data before updating or switching firmware.
+Existing patches with TIME above zero intentionally use the new rhythm; TIME 0 is unchanged. The 1.1.0 update retains the DRIFT 0.8 patch/sample storage layout. New CHAOS values use spare bytes; older firmware cannot reproduce all new settings. Nonzero CHAOS patterns and FX colour can change after this update. Other firmwares' projects and samples are not guaranteed compatible. Back up your data before updating or switching firmware.
 
 ## Samples
 
@@ -61,17 +62,6 @@ DRIFT is distributed under **GPL-3.0-only**, with the third-party licences and n
 
 Independent firmware; not affiliated with M-VAVE. [Impressum / Legal notice](https://www.fbnfrtg.de/impressum/).
 
-## 0.9 — Sequence variations and reorganised effects
+## Patterns and backup
 
-- DIR: ROOT plus nine movement families with seven ranges each (UP, DN, UD, DU, BOUNCE, OUT, IN, PEDAL, WALK). Old direction values retain their meaning.
-- INTERVAL: fixed scale intervals plus 3rd/4th, 3rd/5th, 4th/5th, 2nd/3rd, TRIAD (stacked thirds with octave return), 5th/4th, octave/3rd and 3rd/4th/5th. These are melodic steps in the selected scale, not simultaneous chords. New sequences wrap within the selected note range.
-- CHAOS: 0 keeps the ordered pattern; 1–999 select independently seeded permutations. The number selects a variation, not an intensity. Identical pitches cannot become different through shuffling alone.
-- FX 1 DELAY: Delay %, Time, Feedback, Type.
-- FX 2 REVERB: Reverb %, Size, Type, Tone.
-- FX 3 TAPE: Tape, Wow, Flutter, Warmth.
-- FX 4 MISC: Chorus, Damp, Motion, Level.
-- Delay Time is ordered from short to long, with straight, dotted and triplet values up to 4 bars. Durations are now realised rather than clipped to the buffer. Long delays reduce the delay-line sample rate and therefore sound darker. At 40 BPM, 4 bars = 24 seconds per delay interval / reverse segment.
-- Tone now shapes the reverb input; Damp controls the reverb tail. The former stored delay Tone value becomes Reverb Tone. Delay feedback colour is fixed at its former default.
-- Patch and sample addresses and 192-byte patch record size are unchanged. CHAOS values above 127 use previously unused record bytes. Old patches load, but nonzero Chaos patterns and FX colour can sound different. Downgrading cannot reproduce the new options.
-- FM-1 identity stays FM-1_983; firmware, WASM and installer version 0.9.6.
-
+Step and Tape share a 64-event pool per patch. Step length is a quarter note with 16 microsteps. SAVE stores patterns with user patches. New backups include the four pattern banks and restore old 0.9.6/0.9.7 archives by clearing these new banks. The hardware backup tool requires firmware 1.1.0. The sample and patch addresses are unchanged; new pattern banks use the old unexposed project regions. Browser storage remains separate.

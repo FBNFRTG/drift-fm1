@@ -29,12 +29,12 @@ assert.deepEqual(Array.from(new Float32Array(a.e.memory.buffer,a.e.web_out_l(),1
 console.log(JSON.stringify({result:'PASS',checks:['WASM boot','SAVE AS','flash reload in fresh instance','favorite persistence','15 seconds generative audio','finite and unclipped audio','stop','deterministic playback'],...d.stats(),render15SecondsWallTime:seconds},null,2));
 
 for(let k=0;k<3;k++){
- const s=await device(undefined,true);s.tap(5);s.turn(3,-20);s.turn(3,7+k);s.e.web_keys(1);s.render(500);s.e.web_keys(0);s.render(500);assert(s.stats().peak>0.001 && s.stats().peak<=1,`sample ${k+1}`);
+ const s=await device(undefined,true);s.tap(4);s.turn(3,-20);s.turn(3,7+k);s.e.web_keys(1);s.render(500);s.e.web_keys(0);s.render(500);assert(s.stats().peak>0.001 && s.stats().peak<=1,`sample ${k+1}`);
 }
 console.log('PASS: all three sample slots produce finite unclipped WASM audio.');
 // Routed LFO, second oscillator active: every target renders finite audio.
 for(let target=0;target<4;target++){
- const r=await device();r.tap(5);r.tap(5);r.turn(3,4); // GLO 2 / SINE
+ const r=await device();r.tap(4);r.tap(4);r.turn(3,4); // GLO 2 / SINE
  r.tap(3);r.turn(5,target);r.turn(6,100); // LFO target and depth
  r.tap(10);r.render(3000);assert(r.stats().peak>0.001 && r.stats().peak<=1);
 }
@@ -56,8 +56,8 @@ for(let dt=0;dt<3;dt++)for(let rt=0;rt<6;rt++){
 console.log(JSON.stringify({result:'PASS',checks:['overwrite No preserves flash','delete No preserves flash','delete Yes persists after reboot','all 18 FX combinations / eight held notes'],worstRender3SecondsWallTime:worst},null,2));
 
 // Physical sources, real browser build: selection, 8 held keys, preset storage.
-for(const wave of [10,11,12,13]){
- const p=await device();p.tap(5);p.turn(3,-127);p.turn(3,wave);p.e.web_keys(0x5555);p.render(3000);p.e.web_keys(0);p.render(500);
+for(const wave of [10,11,12,13,14,15]){
+ const p=await device();p.tap(4);p.turn(3,-127);p.turn(3,wave);p.e.web_keys(0x5555);p.render(3000);p.e.web_keys(0);p.render(500);
  assert(p.stats().peak>0.001&&p.stats().peak<=1);p.tap(7);p.turn(5,1);p.tap(7);
  const q=await device(p.flash());q.e.web_keys(0x5555);q.render(2000);assert(q.stats().peak>0.001&&q.stats().peak<=1);
 }

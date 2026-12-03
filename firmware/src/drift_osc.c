@@ -20,16 +20,5 @@ static uint32_t drift_osc_inc(const track_t *t,const vmod_t *m){
 }
 static int32_t drift_osc_mix(track_t *t,voice_t *v,int32_t base,uint32_t inc){
  int32_t a=base*t->p[P_DLV1]/127;
- if(!t->p[P_D2W] || !t->p[P_D2LV])return a;
- uint32_t *ph=&drift_osc_phase[t-trk][v-t->v],p=*ph;*ph+=inc;int32_t b;
- switch(t->p[P_D2W]-1){
-  case 1:b=osc_pulse(p,inc,0x80000000u);break;
-  case 2:b=osc_tri(p);break;
-  case 3:b=osc_sine(p);break;
-  case 4:b=osc_pulse(p,inc,0x50000000u);break;
-  default:b=osc_saw(p,inc);break;
- }
- /* Automatic summing headroom when both oscillator levels are raised. */
- int32_t sum=a+b*t->p[P_D2LV]/127,total=t->p[P_DLV1]+t->p[P_D2LV];
- return total>127?sum*127/total:sum;
+ return a; /* OSC2 is rendered independently by analog_render. */
 }

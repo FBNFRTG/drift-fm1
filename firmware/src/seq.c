@@ -231,7 +231,7 @@ static int rec_on(const track_t *t) { return ((song.rec >> trk_index(t)) & 1u) &
  * C E C G (the bottom one); WALK a random step up or down the list (bouncing off its ends); CHORD all the held
  * notes together (the first 4), an octave higher each step through OCT */
 enum { AM_OFF, AM_UP, AM_DN, AM_UPDN, AM_RND, AM_ORD, AM_REPEAT, AM_DNUP, AM_UP8, AM_CONV, AM_DIVG, AM_PINKY,
-       AM_THUMB, AM_WALK, AM_CHORD };
+       AM_THUMB, AM_WALK, AM_CHORD, AM_DOUBLE, AM_WEAVE, AM_TRIPLE, AM_SKIP };
 
 static void arp_forget(track_t *t)               /* (its notes ended otherwise: trk_all_off) */
 {
@@ -298,6 +298,10 @@ static __attribute__((noinline)) uint32_t arp_pick(track_t *t, uint32_t *list, u
     cyc = len > 1u ? 2u * len - 2u : 1u;
     k = i % cyc;
     switch (m) {
+    case AM_DOUBLE:return (i/2u)%len;
+    case AM_TRIPLE:return (i/3u)%len;
+    case AM_WEAVE:{static const uint8_t pat[]={0,3,1,3,2,3};return ((i/6u)*4u+pat[i%6u])%len;}
+    case AM_SKIP:return ((i/2u)+((i&1u)?2u:0u))%len;
     case AM_DN:
         return len - 1u - i % len;
     case AM_UPDN:
@@ -426,6 +430,13 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
     }
 }
 
+static uint32_t drift_arp_period(uint32_t d){
+ uint32_t q=beat_samples();
+ if(d==10)return q*3u/4u;if(d==11)return q*3u/8u;if(d==12)return q*3u/2u;
+ if(d==13)return q*3u;if(d==14)return q*6u;
+ if(d>=15&&d<=17)return q*(2u<<(d-15))/3u;
+ return div_samples(d<10?d:1);
+}
 static void arp_step(track_t *t, uint32_t n, uint32_t gate_n)
 {
     uint32_t period;
@@ -441,7 +452,7 @@ static void arp_step(track_t *t, uint32_t n, uint32_t gate_n)
             arp_off(t);
         return;
     }
-    period = div_samples((uint32_t)t->p[P_ARATE]);
+    period = drift_arp_period((uint32_t)t->p[P_ARATE]);
     sw = t->p[P_ASWING] * (int32_t)period / 250;
     t->arp_pos += n;
     if (t->arp_pos < period + (uint32_t)((t->arp_idx & 1u) ? sw : -sw) && t->arp_pos != 0xFFFFFFF + n)
@@ -624,6 +635,7 @@ static __attribute__((noinline)) void cin_keep(track_t *t, uint32_t note, uint32
 static void input_on(track_t *t, uint32_t note, uint32_t vel)
 {
     if(t->p[P_DFMT]<=1 && t->p[P_DONLY] && !drift_scale_contains(t,note))return;
+    if(t==&trk[0])drift_live_on(note,vel);
     last_note = (uint8_t)note;
     if (cin_left)
         cin_keep(t, note, vel);
@@ -647,6 +659,7 @@ static void input_off(track_t *t, uint32_t note)
             if (cin_note[i][k] == note)
                 cin_up[i] |= (uint8_t)(1u << k);
     }
+    if(t==&trk[0])drift_live_off(note);
     rec_release(t, note);
     arp_remove(t, note);                            /* both: the note may have started in the */
     trk_note_off(t, note);                          /* other mode (ARP switched while held) */
@@ -1340,6 +1353,7 @@ static void events_block(uint32_t n)
     }
     pr = panic_req;
     panic_req = 0;
+    if (midi_usb_lost) { midi_usb_lost=0; midi_in_overflow=1; } /* discard old session and release held notes */
     if (midi_in_overflow) {                            /* a lost note-off must never leave a held note */
         mi_r = mi_w;
         memset(midi_sel_on, 0, sizeof midi_sel_on);

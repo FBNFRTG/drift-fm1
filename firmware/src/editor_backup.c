@@ -34,9 +34,17 @@ static void ed_bk_pack(const uint8_t *p, uint32_t n)
 static const uint8_t *ed_bk_object(uint32_t id, uint32_t *len)
 {
     *len = 0;
-    if (id == 0u) { *len = sizeof(project_store_t); return ED_BK_RAW; }
+    if (id == 0u) {
+#ifndef DRIFT_BACKUP_SAVED_ONLY
+        *len = sizeof(project_store_t);
+#endif
+        return ED_BK_RAW;
+    }
     if (id == 1u) { *len = sizeof ed_bk_settings; return (const uint8_t *)&ed_bk_settings; }
     if (id >= 2u && id <= 5u) {
+#ifdef DRIFT_BACKUP_SAVED_ONLY
+        return drift_bank_read(id-2u,len);
+#endif
         if (project_used(id - 2u)) *len = sizeof proj_slot[0];
         return (const uint8_t *)&proj_slot[id - 2u];
     }
@@ -62,8 +70,14 @@ static const uint8_t *ed_bk_object(uint32_t id, uint32_t *len)
 static uint32_t ed_bk_capture(void)
 {
     if (ed_flash_stop()) return 3;
+    ed_bk_valid = 0;
+#ifndef DRIFT_BACKUP_SAVED_ONLY
     project_capture(&proj_scratch);
     if (!proj_pack((project_store_t *)ED_BK_RAW, &proj_scratch)) return 2;
+#endif
+    /* Saved DRIFT banks support CHAOS up to 999. Felucca's unrelated live
+     * project serializer has insufficient room for DRIFT's parameter count and
+     * accepts only -64..127. Neither limitation may gate saved-bank backup. */
     ed_bk_gen = ++proj_wire_gen;
 #if FELUCCA_FLASH
     ed_bk_settings = persist_saved;                 /* fields absent from this build survive */
@@ -93,6 +107,13 @@ static uint32_t ed_bk_commit(void)
     uint8_t *raw = ED_BK_RAW;
     uint32_t obj;
     if (ed_bk_pos != ed_bk_len || st_crc32(raw, ed_bk_len) != ed_bk_crc) return 2;
+#ifdef DRIFT_BACKUP_SAVED_ONLY
+    if(ed_bk_id>=2u&&ed_bk_id<=5u){
+        if(ed_bk_len&&!drift_bank_valid(raw,ed_bk_len))return 2;
+        if(st_save(OBJ_PROJECT0+ed_bk_id-2u,raw,ed_bk_len))return 4;
+        return 0;
+    }
+#endif
     if (ed_bk_id == 0u || (ed_bk_id >= 2u && ed_bk_id <= 5u)) {
         if (ed_bk_len && !proj_import(&proj_scratch, raw, (int)ed_bk_len)) return 2;
         if (ed_bk_len) {                            /* an older format becomes FUN10 inside its ranges */
@@ -158,12 +179,18 @@ static uint32_t ed_bk_commit(void)
 /* a project object's length: FUN10 (today's, 1.2), FUN9 (1.1), FUN8 (before the DRUM lane levels, 1.0.x), FUN7 */
 static int proj_store_len(uint32_t len)
 {
+#ifdef DRIFT_BACKUP_SAVED_ONLY
+    return len==sizeof(drift_bank_t);
+#endif
     return len == sizeof(project_store_t) || len == PROJ_STORE_V9 || len == PROJ_STORE_V8 || len == PROJ_STORE_V7;
 }
 static uint32_t ed_bk_write(const uint8_t *a, uint32_t n)
 {
     /* the arguments first: a malformed request never stops the transport */
     if (n < 2u || a[0] > 3u || a[1] > 9u) return 1;
+#ifdef DRIFT_BACKUP_SAVED_ONLY
+    if (a[1] == 0u) return 1; /* no live-project import in saved-only archives */
+#endif
     if (a[0] == 0u) {
         if (n != 12u || a[6] > 15u || a[11] > 15u) return 1;
         uint32_t len = ed_bk_r32(a + 2);

@@ -111,7 +111,7 @@ static void track_lfo_tick(track_t *t)                  /* (one core: the whole 
 /* voices the engine may use (POLY and UNISON): its cap, else all of them */
 static uint32_t trk_nvoice(const track_t *t)
 {
-    if(t->engine==0 && t->p[P_E0]>=10)return PHYS_POLY;
+    if(t->engine==0 && (t->p[P_E0]>=10 || (t==&trk[0] && t->p[P_D2W]>=11)))return PHYS_POLY;
     uint32_t c = ENGINES[t->engine]->poly;
     return c && c < NVOICE ? c : NVOICE;
 }

@@ -97,7 +97,7 @@ int main(void){
  trk[0].p[P_DONLY]=1;assert(kb_map(&trk[0],7)==60);assert(kb_map(&trk[0],8)==KB_SILENT);
  for(int root=0;root<12;root++){trk[0].p[P_ROOT]=root;for(int n=0;n<128;n++)assert(drift_scale_contains(&trk[0],n)==!!(SCALE_MASK[2]&(1u<<((n+12-root)%12))));}
  trk[0].p[P_ROOT]=0;trk[0].p[P_DONLY]=0;
- tap(B_GLO);tap(B_GLO);assert(drift_page==D_OSC2);screen_file("build/drift-osc2-off.ppm");
+ tap(B_EDIT);tap(B_EDIT);assert(drift_page==D_OSC2);screen_file("build/drift-osc2-off.ppm");
  web_enc(EN_K1,4);advance_ms(40);assert(trk[0].p[P_D2W]==4);screen_file("build/drift-osc2.ppm");
  trk[0].p[P_DLV1]=0;trk[0].p[P_ATK]=0;trk[0].p[P_SUS]=127;trk[0].p[P_E4]=100;
  web_keys(1u<<7);advance_ms(500);float peak2=0;for(int n=0;n<128;n++){float a=fabsf(out_l[n]);if(a>peak2)peak2=a;}assert(peak2>0.0001f);web_keys(0);
@@ -129,17 +129,17 @@ int main(void){
  assert(SMP_USER_BASE+3*SMP_USER_SIZE==0xDC000u);
  for(int i=1;i<4;i++)assert(trk[i].p[P_MUTE]);for(int i=0;i<3;i++)assert(usr_nz[i]==1);
  assert(drift_list_n==ENG_ANALOG.npresets+2);tap(B_REC);assert(drift_fav(0)&&drift_list_n==ENG_ANALOG.npresets+3);screen_file("build/drift-home.ppm");
- tap(B_GLO);assert(drift_page==D_OSC);screen_file("build/drift-osc.ppm");tap(B_EDIT);assert(drift_page==D_FILTER);
+ tap(B_EDIT);assert(drift_page==D_OSC);screen_file("build/drift-osc.ppm");drift_page=D_FILTER;ui.force=1;advance_ms(40);assert(drift_page==D_FILTER);
  tap(B_ENV);assert(drift_page==D_ENV);screen_file("build/drift-env.ppm");
  tap(B_FX);assert(drift_page==D_FX);screen_file("build/drift-fx.ppm");tap(B_FX);assert(drift_page==D_SPACE);screen_file("build/drift-space.ppm");
- tap(B_ARP);assert(drift_page==D_SEQ1);screen_file("build/drift-seq1.ppm");tap(B_SEQ);assert(drift_page==D_SEQ2);screen_file("build/drift-seq2.ppm");
+ tap(B_SEQ);assert(drift_page==D_SEQ1);screen_file("build/drift-seq1.ppm");tap(B_SEQ);assert(drift_page==D_SEQ2);screen_file("build/drift-seq2.ppm");
  assert(trk[0].p[P_DLEN]==4&&drift_loop_samples()==beat_samples()*16);
  for(int i=0;i<8;i++){assert(drift_gen.enabled[i]);assert(drift_gen.phase[i]==i*8192);}
 
  for(int i=0;i<drift_gen.count;i++)assert(drift_gen.note[i]%12==trk[0].p[P_ROOT]);
- tap(B_SCL);screen_file("build/drift-scale.ppm");trk[0].p[P_LD_FLT]=55;trk[0].p[P_LD_PIT]=-40;trk[0].p[P_LD_AMP]=110;tap(B_LFO);screen_file("build/drift-lfo.ppm");tap(B_EDIT);screen_file("build/drift-filter.ppm");
+ tap(B_SCL);screen_file("build/drift-scale.ppm");trk[0].p[P_LD_FLT]=55;trk[0].p[P_LD_PIT]=-40;trk[0].p[P_LD_AMP]=110;tap(B_LFO);screen_file("build/drift-lfo.ppm");drift_page=D_FILTER;ui.force=1;advance_ms(40);screen_file("build/drift-filter.ppm");
  web_enc(EN_ALGO,-4);advance_ms(40);assert(drift_overlay==1);screen_file("build/drift-overlay.ppm");advance_ms(600);assert(!drift_overlay && drift_page==D_FILTER);
- web_enc(EN_SELECT,4);advance_ms(40);assert(drift_overlay==2);advance_ms(600);assert(!drift_overlay);
+ dr_global.bpm_patch=1;dr_global.scale_patch=1;test_home();web_enc(EN_SELECT,4);advance_ms(40);assert(drift_overlay==2);advance_ms(600);assert(!drift_overlay);
  tap(B_PLAY);advance_ms(700);uint32_t prior=drift_gen.pos;trk[0].p[P_DPITCH]=5;advance_ms(50);assert(drift_gen.pos>prior);tap(B_PLAY);
  // Every settings combination is bounded, ordered and deterministic.
  trk[0].p[P_ROOT]=2;trk[0].p[P_SCALE]=2;trk[0].p[P_DMIN]=48;trk[0].p[P_DMAX]=84;
@@ -169,7 +169,7 @@ int main(void){
   voice_t v={0};v.note=60;v.age=1;drift_sample_on(&trk[0],&v);assert((v.s[4]&0x8000)&&!v.s[6]);assert(smp_zone(v.s[4])==&usr_zone[k][0]);
   web_keys(1u<<7);advance_ms(300);float peak=0;for(int i=0;i<128;i++){float a=out_l[i]<0?-out_l[i]:out_l[i];if(a>peak)peak=a;assert(a<=1.0f);}assert(peak>0.0001f);web_keys(0);advance_ms(200);
  }
- tap(B_GLO);screen_file("build/drift-sample3.ppm");
+ tap(B_EDIT);screen_file("build/drift-sample3.ppm");
  drift_load(16);advance_ms(100);assert(trk[0].p[P_E0]==6 && trk[0].p[P_DMAX]==47 && trk[0].p[P_VOICE]==V_LEGATO);
  test_home();screen_file("build/drift-sub.ppm");web_keys(1u<<7);advance_ms(200);FILE *bass=fopen("build/drift-sub.f32","wb");assert(bass);
  for(int j=0;j<345;j++){web_render(128);for(int i=0;i<128;i++)assert(out_l[i]>=-1 && out_l[i]<=1);fwrite(out_l,sizeof(float),128,bass);}fclose(bass);web_keys(0);

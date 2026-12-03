@@ -122,13 +122,15 @@ _Static_assert(P_COUNT < 139, "DRIFT extension must remain outside parameter byt
 static int16_t up_value(const up_rec_t *r, uint32_t k) {
  int16_t v=r->ver>=4u?(int16_t)r->packed[k]-64:r->p[k];
  if(r->ver>=4u && r->np==P_COUNT && r->engine==0 && k==P_DRHYTHM && r->packed[139]==0xD9 && r->packed[140]<8)v+=(int16_t)(128u*r->packed[140]);
+ if(r->ver>=4u&&r->np==P_COUNT&&r->engine==0&&k==P_DR4&&r->packed[137]==0xB1)v+=(int16_t)(128u*(r->packed[138]&1u));
  return v;
 }
 static void up_set_value(up_rec_t *r, uint32_t k, int16_t v)
 {
     if(r->ver>=4u && r->np==P_COUNT && r->engine==0 && k==P_DRHYTHM){
         v=(int16_t)clamp(v,0,999);r->packed[139]=0xD9;r->packed[140]=(uint8_t)(v/128);r->packed[k]=(uint8_t)(v%128+64);
-    }else if (r->ver >= 4u) r->packed[k] = (uint8_t)(v + 64); else r->p[k] = v;
+    }else if(r->ver>=4u&&r->np==P_COUNT&&r->engine==0&&k==P_DR4){v=clamp(v,40,240);r->packed[137]=0xB1;r->packed[138]=v/128;r->packed[k]=(uint8_t)(v%128+64);}
+    else if (r->ver >= 4u) r->packed[k] = (uint8_t)(v + 64); else r->p[k] = v;
 }
 /* Legacy PHYS drums map through decoded parameters, not their disk representation. */
 static void up_migrate(up_rec_t *r)
@@ -252,7 +254,7 @@ static int up_parse(const uint8_t *a, uint32_t na, up_rec_t *r, uint32_t *slot)
     for (i = 0; i < P_COUNT; i++, k += 2u)
         {
             int32_t value = (int32_t)((a[k] & 127u) | (a[k + 1] & 127u) << 7) - 8192;
-            if (value < -64 || value > ((i==P_DRHYTHM && r->engine==0)?999:127)) return 1;
+            if (value < -64 || value > ((i==P_DRHYTHM && r->engine==0)?999:(i==P_DR4&&r->engine==0)?240:127)) return 1;
             up_set_value(r, i, (int16_t)value);
         }
     if (na >= k + 33u + 16u && a[k + 32u] == 1u) {    /* a drum grid */
@@ -289,6 +291,7 @@ static void up_values(const up_rec_t *r, int16_t *v)   /* mapped and clamped for
     up_params(r, v, def);
     if(r->engine==0 && !(r->ver>=4u && r->np==P_COUNT && r->packed[141]==0xA3))
         v[P_DTAPE]=v[P_DWOW]=v[P_DFLUT]=v[P_DWARM]=0;
+    if(r->engine==0 && r->packed[142]!=0xD1){v[P_DMODE]=0;v[P_DATYPE]=0;v[P_DSTEPS]=16;v[P_DGATE]=16;v[P_DREC]=v[P_DOVER]=0;v[P_D2SHAPE]=34;v[P_D2SOFT]=64;v[P_AMODE]=0;v[P_AHOLD]=0;v[P_ARATE]=1;v[P_AGATE]=96;v[P_APROB]=127;}
     if (r->ver == 1u && ENGINES[r->engine] == &ENG_PHYS)   /* (before 1.0: MODEL 2 was DUST) */
         phys_legacy(&v[P_E0]);
     for (i = 0; i < P_COUNT; i++)
@@ -419,7 +422,7 @@ static int up_store_cat(uint32_t k, const char *name, uint32_t cat)
     up_set_name(&r, k, name);
     for (i = 0; i < P_COUNT; i++)
         up_set_value(&r, i, motion_base_value(TSEL, i));
-    if(r.engine==0)r.packed[141]=0xA3; /* new controls valid; old records load bypassed */
+    if(r.engine==0){r.packed[142]=0xD1;r.packed[141]=0xA3;} /* new controls valid; old records load bypassed */
     up_pat_from(&r, TSEL->step);
     up_set_cat(&r, cat ? cat : track_cat(TSEL));
     if (drum_track(TSEL)) {                             /* a DRUM track that strikes a lane: its grid */

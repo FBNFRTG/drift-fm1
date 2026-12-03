@@ -92,6 +92,20 @@ enum {                          /* per-track parameters */
 #define P_DCOLOR P_FM4_DEC
 #define P_DMOD P_FM4_SUS
 /* Unused FM operator 3 envelopes, stored with the TAPE extension marker. */
+/* DRIFT 1.0: reuse unused FM1/FM2 envelope slots; parameter count stays 127. */
+#define P_DMODE P_FM1_ATK
+#define P_DATYPE P_FM1_DEC
+#define P_DSTEPS P_FM1_SUS
+#define P_DGATE P_FM1_REL
+#define P_DREC P_FM1_LEVEL
+#define P_DOVER P_FM2_ATK
+#define P_D2SHAPE P_FM2_DEC
+#define P_D2SOFT P_FM2_SUS
+static void drift_live_on(uint32_t note,uint32_t vel);
+static void drift_live_off(uint32_t note);
+static void drift_pattern_load(uint32_t slot);
+static int drift_pattern_save(uint32_t slot);
+static void drift_pattern_clear(void);
 #define P_DTAPE P_FM3_ATK
 #define P_DWOW P_FM3_DEC
 #define P_DFLUT P_FM3_SUS
