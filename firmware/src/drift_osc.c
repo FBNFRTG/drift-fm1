@@ -2,7 +2,7 @@
  * Extra independently tuned oscillator, summed before the common filter/ADSR.
  * Per-voice phase; all state is owned by the track's audio rendering core. */
 static uint32_t drift_osc_phase[NPART][NVOICE];
-enum { D_LFO_VOLUME, D_LFO_DELAY, D_LFO_OSC2_PITCH, D_LFO_OSC2_DETUNE };
+enum { D_LFO_VOLUME, D_LFO_DELAY, D_LFO_OSC2_PITCH, D_LFO_OSC2_DETUNE, D_LFO_LOWPASS };
 /* Keep saved patch values unchanged: derive modulation once per audio block. */
 static int32_t drift_lfo_amount(const track_t *t){
  return mulq15(t->lfo_val,t->lfo_fade)*t->p[P_LD_AMP]/127;

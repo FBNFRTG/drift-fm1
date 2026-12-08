@@ -1349,9 +1349,11 @@ static int autosave_quiet(void)
 static void autosave_hold(void) { as.t = fm1_ms; }   /* the editor's transfers: their staging RAM is proj_wire */
 
 /* main loop, every pass (after settings_poll) */
+static void drift_session_poll(void);
+static int drift_session_boot(int allowed);
 static void autosave_poll(void)
 {
-    return; /* DRIFT uses explicit SAVE; leave Felucca autosave untouched. */
+    drift_session_poll();return;
 #if FELUCCA_FLASH
     uint32_t sig;
     if (!flash_ok || fm1_ms - as.poll < AS_POLL_MS)
@@ -1383,7 +1385,7 @@ static void autosave_poll(void)
  * The music now (restored or not) is what is saved: nothing is written until it changes. 1 = restored */
 static int autosave_boot(int allowed)
 {
-    return 0; /* DRIFT: start at its own HOME, not a Felucca session. */
+    return drift_session_boot(allowed);
     int rc = 0;
 #if FELUCCA_FLASH
     if (flash_ok && allowed && !(ui_prefs & PREF_RESTORE_OFF)) {

@@ -41,7 +41,7 @@
                                       * waiting loop is in RAM the ROM and the SPL use at boot) */
 #define DRIFT_BACKUP_SAVED_ONLY 1 /* DRIFT archives saved banks, not Felucca live projects. */
 #ifndef FELUCCA_VERSION
-#define FELUCCA_VERSION "DRIFT 1.1.0" /* shown in the menu, the console and the editor; build.py --release X.Y */
+#define FELUCCA_VERSION "DRIFT 1.1.1" /* shown in the menu, the console and the editor; build.py --release X.Y */
 #endif
 #if FELUCCA_OTA && !FELUCCA_FLASH
 #error "FELUCCA_OTA needs FELUCCA_FLASH"

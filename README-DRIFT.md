@@ -1,4 +1,4 @@
-# DRIFT 1.1.0 — Bedienung und Update
+# DRIFT 1.1.1 — Bedienung und Update
 
 Eine Spur, zwei Oszillatoren, drei Sample-Slots. Firmware und Webplayer verwenden denselben C-Code für Audio und Display. Standard: Global BPM 80 und globale Skala C minor.
 
@@ -64,7 +64,7 @@ Wiedergabe stoppen, SAVE drücken: K1 CURSOR, K2 LETTER, K3 RND NAME. HOME brich
 
 Drei Sample-Slots: jeweils ca. 7,38 Sekunden mono bei 22.050 Hz, intern 4-Bit IMA ADPCM (80 KiB). Uploader wandelt lokal um; Stereo wird mono. Beide Oszillatoren können die Samples nutzen.
 
-Backup für Firmware 1.1.0 sichert gespeicherte Patches, Step/Tape-Patterns, Samples, Einstellungen und Favoriten als JSON. Alte Archive aus 0.9.6/0.9.7 können importiert werden, leeren aber die neuen Pattern-Bänke. Unsaved Edits und Webplayer-Speicher sind nicht enthalten. Restore ersetzt alle abgedeckten Bereiche und prüft die zurückgelesenen Daten. Danach FM-1 neu starten. Bei Unterbrechung Backup behalten und Restore wiederholen.
+Backup für Firmware 1.1.1 sichert gespeicherte Patches, Step/Tape-Patterns, Samples, Einstellungen und Favoriten als JSON. Alte Archive aus 0.9.6/0.9.7 können importiert werden, leeren aber die neuen Pattern-Bänke. Unsaved Edits und Webplayer-Speicher sind nicht enthalten. Restore ersetzt alle abgedeckten Bereiche und prüft die zurückgelesenen Daten. Danach FM-1 neu starten. Bei Unterbrechung Backup behalten und Restore wiederholen.
 
 Patch-Datensatzgröße und Sample-Adressen bleiben gleich. Pattern-Bänke nutzen die vier alten Projektbereiche 0x97000–0x9EFFF; DRIFT hatte diese nicht als Projekte angeboten. Alte Patches laden als Euclidean mit ARP Off. Andere Firmwares können diese Speicherbereiche überschreiben. Vor Updates sichern. Identity bleibt FM-1_983, Loader ota-FM-1_983.
 
@@ -80,10 +80,19 @@ Impressum: https://www.fbnfrtg.de/impressum/
 
 Build: BUILDING.md. Lizenz/Credits: LICENSE, LICENSING.md, CREDITS.md.
 
-## Externe Keyboards — neu in 1.1.0
+## Externe Keyboards — neu in 1.1.1
 
-GLO 2/2 CONNECTIONS, K1 USB MODE: DEVICE für Computer, USB-Audio, Installer und Backup; HOST für ein USB-MIDI-Keyboard. Vor dem Umschalten stoppen und Tasten loslassen. Nach jedem Neustart ist DEVICE aktiv. Status und Gerätename werden angezeigt. Trennen einer USB-Verbindung löst gehaltene Noten.
+GLO 2/2 CONNECTIONS, K1 USB MODE: DEVICE für Computer, USB-Audio, Installer und Backup; HOST für ein USB-MIDI-Keyboard. Vor dem Umschalten stoppen und Tasten loslassen. Der USB-Modus wird aus der letzten Sitzung wiederhergestellt. HOME beim Einschalten gedrückt halten, um ohne Wiederherstellung im DEVICE-Modus zu starten. Status und Gerätename werden angezeigt. Trennen einer USB-Verbindung löst gehaltene Noten.
 
 HOST ist experimentell: ein class-compliant Full-Speed-USB-MIDI-1.0-Gerät direkt oder hinter einem aktiven Hub. Der FM-1 liefert keine 5-V-Versorgung für das Keyboard. Aktiven Hub/geeigneten versorgten Adapter verwenden. Kein Low-Speed, MIDI 2.0, mehrere aktive Keyboards oder verschachtelte Hubs. Erkennung kann die Bedienung kurz anhalten. Die genannten Keyboardmodelle wurden hier nicht am Gerät getestet.
 
-Die USB-Verbindung zum akkubetriebenen SMK-25 ohne zusätzliche 5-V-Versorgung ist nicht bestätigt. Falls es nicht erkannt wird, einen aktiven USB-Hub/versorgten Adapter verwenden. Bluetooth ist in dieser Version nicht ergänzt.
+USB-Host mit SMK25 wurde vom Nutzer unter 1.1.0 erfolgreich getestet; die genaue Stromversorgung wurde nicht angegeben. Falls es nicht erkannt wird, einen aktiven USB-Hub/versorgten Adapter verwenden. Bluetooth ist in dieser Version nicht ergänzt.
+
+
+## DRIFT 1.1.1
+
+Session restore now retains the selected patch, unsaved edits, active pattern, tempo/scale, octave, page and USB mode. Stop, release notes, wait for their tails and then at least two seconds before powering off. Hard power cuts can lose changes not yet saved. Transport starts stopped; held notes, effect tails and exact playback position are not restored. HOME held at boot skips restoration. Named patches and sample storage remain unchanged; backup restore invalidates the old session.
+
+GLO 1/2 K4 OVERLAY toggles the outlined parameter/value popup (800 ms). LFO rates extend to 180 seconds per cycle; LOWPASS is a new assignable target. VEIL/REED are available in OSC1 and OSC2. USB audio level conversion was corrected; use DEVICE mode for computer recording. Bar baselines were removed.
+
+USB host with SMK25 was user-tested successfully in 1.1.0. Exact 1.1.1 hardware/audio testing remains pending.

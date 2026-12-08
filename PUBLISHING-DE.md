@@ -22,9 +22,9 @@ Vorher den bisherigen Ordner /tools/fm1/drift/ als Sicherung herunterladen. Dana
 
 ## GitHub Release
 
-Nach den Hardwaretests einen Release v1.1.0 mit Titel DRIFT 1.1.0 erstellen (falls er schon existiert, den passenden Release bearbeiten). Als Assets web/downloads/drift-fm1-1.1.0.fwsc und web/downloads/drift-1.1.0-source.zip anhängen. Die ZIP-Datei ersetzt nicht den lesbaren Quellcode im Repository. Ein bestehender unveränderlicher Release lässt sich gegebenenfalls nicht ändern; dann eine neue Version erstellen und alle Versionsangaben konsistent aktualisieren.
+Nach den Hardwaretests einen Release v1.1.1 mit Titel DRIFT 1.1.1 erstellen (falls er schon existiert, den passenden Release bearbeiten). Als Assets web/downloads/drift-fm1-1.1.1.fwsc und web/downloads/drift-1.1.1-source.zip anhängen. Die ZIP-Datei ersetzt nicht den lesbaren Quellcode im Repository. Ein bestehender unveränderlicher Release lässt sich gegebenenfalls nicht ändern; dann eine neue Version erstellen und alle Versionsangaben konsistent aktualisieren.
 
-Firmware und Webplayer wurden für 1.1.0 neu gebaut. Vor Veröffentlichung auf dem echten FM-1 testen. Identity: FM-1_983, Loader: ota-FM-1_983. Keine neuen Hardwaretests werden behauptet.
+Firmware und Webplayer wurden für 1.1.1 neu gebaut. Vor Veröffentlichung auf dem echten FM-1 testen. Identity: FM-1_983, Loader: ota-FM-1_983. Keine neuen Hardwaretests werden behauptet.
 
 ## Aufgeräumt
 

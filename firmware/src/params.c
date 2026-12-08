@@ -108,7 +108,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_ED_PIT] = PD("PIT", F_BIPCT, -64, 63, 0),
     [P_ED_SHP] = PD("SHP", F_BIPCT, -64, 63, 0),
     [P_ED_FX] = PD("FX", F_BIPCT, -64, 63, 0),
-    [P_LRATE] = PD("RATE", F_LFOHZ, 0, 127, 60),
+    [P_LRATE] = PD("RATE", F_LFOHZ, -32, 127, 60),
     [P_LWAVE] = PE("WAVE", N_LWAVE, 0),
     [P_LPHASE] = PD("PHS", F_INT, 0, 127, 0),
     [P_LFADE] = PD("FADE", F_TIME, 0, 127, 0),
@@ -375,6 +375,7 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
         break;
     }
     case F_LFOHZ: {
+        if(v<0){fmt_int(val,20-5*v);*unit="s";break;}
         uint32_t h = LFO_HZ_X100[v & 127];
         if (h < 1000u)
             fmt_fix(val, (int32_t)h, 2);

@@ -33,12 +33,12 @@ static const char *const D_LABEL[][4]={
 };
 static const char *const D_DELAYS[]={"CLASSIC","PING PONG","REVERSE"};
 static const char *const D_WAVES[]={"OFF","SAW","SQUARE","TRI","SINE","PULSE","SYNC","SUB","SMP 1","SMP 2","SMP 3","STRING","RESON.","BOWED","AIR","VEIL","REED"};
-static const char *const D_LFO_TARGETS[]={"VOLUME","DELAY","O2 FREQ","O2 DET"};
+static const char *const D_LFO_TARGETS[]={"VOLUME","DELAY","O2 FREQ","O2 DET","LOWPASS"};
 static const param_desc_t *drift_desc(uint32_t id){
  static const param_desc_t delay={.fmt=F_ENUM,.min=0,.max=2,.names=D_DELAYS};
  if(id>=P_DR0 && id<=P_DR5){static const uint8_t g[]={G_RSIZE,G_RDAMP,G_DTIME,G_DFDBK,G_BPM,G_RTYPE};return &GP[g[id-P_DR0]];}
  if(id==P_DDELAY)return &delay;if(id==P_DR5)return &GP[G_RTYPE];
- static const param_desc_t target={.fmt=F_ENUM,.min=0,.max=3,.names=D_LFO_TARGETS};
+ static const param_desc_t target={.fmt=F_ENUM,.min=0,.max=4,.names=D_LFO_TARGETS};
  if(id==P_DDEST)return &target;
  static const param_desc_t led={.fmt=F_ENUM,.min=0,.max=1,.names=N_ONOFF};
  static const param_desc_t wave={.fmt=F_ENUM,.min=0,.max=16,.names=D_WAVES};
@@ -73,7 +73,8 @@ static void drift_name(uint32_t id,char *out) {
  if(id>=256)up_name(id-256,out);else str_cpy(out,ENG_ANALOG.presets[id%ENG_ANALOG.npresets].name,16);
 }
 static void drift_select_id(uint32_t id) { uint32_t i; for(i=0;i<drift_list_n;i++)if(drift_list[i]==id){drift_row=(int)i;break;} }
-static struct {uint8_t bpm_patch,scale_patch;uint16_t bpm;int16_t scale[4],patch_scale[4];} dr_global;
+typedef struct {uint8_t bpm_patch,scale_patch,overlay;uint16_t bpm;int16_t scale[4],patch_scale[4];} drift_global_t;
+static drift_global_t dr_global;
 static const uint8_t DR_SCALE_IDS[]={P_ROOT,P_SCALE,P_DMIN,P_DMAX};
 static const uint8_t DR_ARP_TYPES[]={AM_UP,AM_DN,AM_UPDN,AM_DNUP,AM_DOUBLE,AM_WEAVE,AM_TRIPLE,AM_SKIP,AM_CONV,AM_DIVG,AM_THUMB,AM_PINKY,AM_RND};
 static const char *const DR_ARP_NAMES[]={"UP","DOWN","UP/DN","DN/UP","11223344","142434","111222","132435","CONVERGE","DIVERGE","PEDAL","TOP","RANDOM"};
@@ -82,12 +83,12 @@ static void drift_global_apply(void){
  for(uint32_t i=0;i<4;i++)trk[0].p[DR_SCALE_IDS[i]]=dr_global.scale_patch?dr_global.patch_scale[i]:dr_global.scale[i];
 }
 static void drift_global_remember(void){
- uint8_t *b=favorites.factory[14];b[0]=0xD5;b[1]=dr_global.bpm_patch;b[2]=dr_global.scale_patch;b[3]=dr_global.bpm&127;b[4]=dr_global.bpm>>7;
+ uint8_t *b=favorites.factory[14];b[0]=0xD5;b[1]=dr_global.bpm_patch;b[2]=dr_global.scale_patch;b[3]=dr_global.bpm&127;b[4]=dr_global.bpm>>7;b[9]=dr_global.overlay;
  for(uint32_t i=0;i<4;i++)b[5+i]=(uint8_t)dr_global.scale[i];settings_save();
 }
 static void drift_global_boot(void){
  uint8_t *b=favorites.factory[14];memset(&dr_global,0,sizeof dr_global);dr_global.bpm=80;dr_global.scale[0]=0;dr_global.scale[1]=2;dr_global.scale[2]=48;dr_global.scale[3]=84;
- if(b[0]==0xD5){dr_global.bpm_patch=b[1]&1;dr_global.scale_patch=b[2]&1;dr_global.bpm=clamp(b[3]+128*b[4],40,240);for(uint32_t i=0;i<4;i++)dr_global.scale[i]=b[5+i];dr_global.scale[0]%=12;dr_global.scale[1]%=16;dr_global.scale[2]=clamp(dr_global.scale[2],0,127);dr_global.scale[3]=clamp(dr_global.scale[3],dr_global.scale[2],127);}
+ if(b[0]==0xD5){dr_global.overlay=b[9]&1;dr_global.bpm_patch=b[1]&1;dr_global.scale_patch=b[2]&1;dr_global.bpm=clamp(b[3]+128*b[4],40,240);for(uint32_t i=0;i<4;i++)dr_global.scale[i]=b[5+i];dr_global.scale[0]%=12;dr_global.scale[1]%=16;dr_global.scale[2]=clamp(dr_global.scale[2],0,127);dr_global.scale[3]=clamp(dr_global.scale[3],dr_global.scale[2],127);}
 }
 static void drift_page_move(int delta){
  const uint8_t osc[]={D_OSC,D_OSC2},fx[]={D_FX,D_SPACE,D_TAPE,D_TYPES,D_FILTER},scl[]={D_SCL,D_SCL2},eu[]={D_SEQ1,D_SEQ2,D_SEQSET},other[]={D_SEQ1,D_SEQSET},global[]={D_GLOBAL,D_CONNECT};
@@ -100,6 +101,7 @@ static void drift_page_move(int delta){
  for(uint32_t i=0;i<n;i++)if(a[i]==drift_page){drift_page=a[((int)i+delta%(int)n+(int)n)%(int)n];break;}
 }
 static uint8_t dr_micro_view,dr_usb_status;
+static void drift_parameter_overlay(uint32_t k);
 static int drift_special_knob(uint32_t k,int delta){
  int16_t *p=trk[0].p;
  dr_micro_view=(drift_page==D_SEQ1 && p[P_DMODE]==1 && k==1);
@@ -115,6 +117,7 @@ static int drift_special_knob(uint32_t k,int delta){
   if(k==0)dr_global.bpm_patch=(uint8_t)clamp((int)dr_global.bpm_patch+delta,0,1);
   if(k==1&&!dr_global.bpm_patch)dr_global.bpm=clamp((int)dr_global.bpm+delta,40,240);
   if(k==2)dr_global.scale_patch=(uint8_t)clamp((int)dr_global.scale_patch+delta,0,1);
+  if(k==3)dr_global.overlay=(uint8_t)clamp((int)dr_global.overlay+delta,0,1);
   drift_global_apply();drift_global_remember();return 1;
  }
  if(drift_page==D_ARP){
@@ -294,11 +297,11 @@ static void drift_input(void) {
  }
  if(name_on() || drift_dialog)return;
  s=panel_enc(EN_PRESET);
- if(s && drift_list_n){drift_list_build();drift_row=clamp(drift_row+s,0,(int)drift_list_n-1);drift_load(drift_list[drift_row]);}
- s=panel_enc(EN_SELECT);if(s){dr_micro_view=0;if(drift_page==D_HOME){if(dr_global.bpm_patch){song.g[G_BPM]=(int16_t)clamp(song.g[G_BPM]+s,40,240);trk[0].p[P_DR4]=song.g[G_BPM];drift_overlay=2;drift_overlay_ms=fm1_ms;drift_dirty=1;}}else drift_page_move(s);ui.force=1;}
- s=panel_enc(EN_ALGO);if(s){dr_micro_view=0;trk[0].p[P_FTYPE]=0;trk[0].p[P_E4]=(int16_t)clamp(trk[0].p[P_E4]+s,0,127);drift_overlay=1;drift_overlay_ms=fm1_ms;drift_dirty=1;ui.force=1;}
+ if(s && drift_list_n){drift_list_build();drift_row=clamp(drift_row+s,0,(int)drift_list_n-1);drift_load(drift_list[drift_row]);drift_parameter_overlay(6);}
+ s=panel_enc(EN_SELECT);if(s){dr_micro_view=0;if(drift_page==D_HOME){if(dr_global.bpm_patch){song.g[G_BPM]=(int16_t)clamp(song.g[G_BPM]+s,40,240);trk[0].p[P_DR4]=song.g[G_BPM];drift_overlay=2;drift_overlay_ms=fm1_ms;drift_dirty=1;drift_parameter_overlay(5);}}else drift_page_move(s);ui.force=1;}
+ s=panel_enc(EN_ALGO);if(s){dr_micro_view=0;trk[0].p[P_FTYPE]=0;trk[0].p[P_E4]=(int16_t)clamp(trk[0].p[P_E4]+s,0,127);drift_overlay=1;drift_overlay_ms=fm1_ms;drift_dirty=1;ui.force=1;drift_parameter_overlay(4);}
  for(k=0;k<4;k++)if((s=panel_enc(EN_K1+k))!=0){
-  if(drift_special_knob(k,s)){drift_dirty=1;ui.force=1;continue;}
+  if(drift_special_knob(k,s)){drift_parameter_overlay(k);drift_dirty=1;ui.force=1;continue;}
   uint32_t id=D_PARAMS[drift_page][k];if(id==255)continue;
   int16_t *v=&trk[0].p[id];
   const param_desc_t *d=drift_desc(id);
@@ -311,7 +314,7 @@ static void drift_input(void) {
   if(id==P_DMIN && trk[0].p[P_DMIN]>trk[0].p[P_DMAX])trk[0].p[P_DMAX]=trk[0].p[P_DMIN];
   if(id==P_DMAX && trk[0].p[P_DMAX]<trk[0].p[P_DMIN])trk[0].p[P_DMIN]=trk[0].p[P_DMAX];
   if(id==P_ROOT||id==P_SCALE||id==P_DMIN||id==P_DMAX){for(uint32_t q=0;q<4;q++){if(dr_global.scale_patch)dr_global.patch_scale[q]=trk[0].p[DR_SCALE_IDS[q]];else dr_global.scale[q]=trk[0].p[DR_SCALE_IDS[q]];}if(!dr_global.scale_patch)drift_global_remember();}
-  drift_dirty=1;ui.force=1;
+  drift_parameter_overlay(k);drift_dirty=1;ui.force=1;
  }
  dr_edit=drift_page==D_SEQ1 && trk[0].p[P_DMODE]==1;
  if(dr_overflow){ui_message("PATTERN FULL (64)");dr_overflow=0;}
@@ -445,14 +448,14 @@ static int drift_special_columns(void){
 #if FELUCCA_USB_HOST
   draw_text_line(12,131,216,&AF_S,usb_host_name(),65535,0,1);
 #endif
-  draw_text_line(12,155,216,&AF_S,"HOST: USE POWERED HUB",65535,0,1);draw_text_line(12,177,216,&AF_S,"RESTART: DEVICE MODE",65535,0,1);return 1;
+  draw_text_line(12,155,216,&AF_S,"HOST: USE POWERED HUB",65535,0,1);draw_text_line(12,177,216,&AF_S,"BOOT + HOME: DEVICE",65535,0,1);return 1;
  }
  if(drift_page==D_SEQSET){
   static const char *const modes[]={"EUCLIDEAN SEQUENCER","STEP SEQUENCER","TAPE LOOP"};
   draw_text_line(12,49,216,&AF_S,"KNOB 1: SEQUENCER TYPE",65535,0,0);
   for(uint32_t i=0;i<3;i++){uint16_t bg=p[P_DMODE]==i?65535:0,fg=bg?0:65535;lcd_fill(12,83+i*32,216,29,bg);draw_text_line(17,89+i*32,206,&AF_S,modes[i],fg,bg,0);}return 1;
  }
- if(drift_page==D_GLOBAL){labels[0]="TEMPO";labels[1]="BPM";labels[2]="SCALE";str_cpy(v[0],dr_global.bpm_patch?"PATCH":"GLOBAL",24);fmt_int(v[1],dr_global.bpm);str_cpy(v[2],dr_global.scale_patch?"PATCH":"GLOBAL",24);draw_text_line(12,127,216,&AF_S,dr_global.bpm_patch?"PATCH TEMPO: SELECT ON HOME":"GLOBAL TEMPO",65535,0,1);}
+ if(drift_page==D_GLOBAL){labels[0]="TEMPO";labels[1]="BPM";labels[2]="SCALE";labels[3]="OVERLAY";str_cpy(v[3],dr_global.overlay?"ON":"OFF",24);str_cpy(v[0],dr_global.bpm_patch?"PATCH":"GLOBAL",24);fmt_int(v[1],dr_global.bpm);str_cpy(v[2],dr_global.scale_patch?"PATCH":"GLOBAL",24);draw_text_line(12,127,216,&AF_S,dr_global.bpm_patch?"PATCH TEMPO: SELECT ON HOME":"GLOBAL TEMPO",65535,0,1);}
  else if(drift_page==D_ARP){labels[0]="ARP";labels[1]="TYPE";labels[2]="OCTAVES";labels[3]="NOTES";str_cpy(v[0],p[P_AMODE]?(p[P_AHOLD]?"LATCH":"ON"):"OFF",24);str_cpy(v[1],DR_ARP_NAMES[clamp(p[P_DATYPE],0,12)],24);fmt_int(v[2],p[P_AOCT]);str_cpy(v[3],N_ARPNOTES[clamp(p[P_ARATE],0,17)],24);draw_text_line(12,130,216,&AF_S,"HOLD NOTES TO ARPEGGIATE",65535,0,1);draw_text_line(12,164,216,&AF_S,"D: DOTTED   T: TRIPLET",65535,0,1);}
  else if(drift_page==D_SEQ1&&p[P_DMODE]==1){labels[0]="STEP";labels[1]="MICRO";labels[2]="LENGTH";labels[3]="STEPS";fmt_int(v[0],dr_step+1);if(dr_micro_view)fmt_int(v[1],dr_micro+1);else str_cpy(v[1],"--",24);fmt_int(v[2],p[P_DGATE]);fmt_int(v[3],p[P_DSTEPS]);}
  else if(drift_page==D_SEQ1&&p[P_DMODE]==2){labels[0]="REC";labels[1]="OVERWR.";labels[3]="BARS";str_cpy(v[0],p[P_DREC]?"ON":"OFF",24);str_cpy(v[1],p[P_DOVER]?"ON":"OFF",24);fmt_int(v[3],p[P_DLEN]);}
@@ -473,7 +476,7 @@ static void drift_columns(void){
   if(id==P_D2T){fmt_int(v,val-64);str_cpy(v+str_len(v),"st",sizeof v-str_len(v));}
   else if(id==P_DDELAY)str_cpy(v,((const char *const[]){"CLASSIC","PINGPONG","REVERSE"})[clamp(val,0,2)],sizeof v);
   else if(id==P_DR5)str_cpy(v,((const char *const[]){"ROOM","SPRING","HALL","SPACE","SHIMMER","SUBMRN"})[clamp(val,0,5)],sizeof v);
-  else if(id==P_DDEST)str_cpy(v,D_LFO_TARGETS[clamp(val,0,3)],sizeof v);
+  else if(id==P_DDEST)str_cpy(v,D_LFO_TARGETS[clamp(val,0,4)],sizeof v);
   else if(id==P_DMIN||id==P_DMAX){str_cpy(v,N_NOTE[val%12],sizeof v);fmt_int(b,val/12-1);str_cpy(v+str_len(v),b,sizeof v-str_len(v));}
   else if(id==P_DPITCH){if(!val)str_cpy(v,"ROOT",sizeof v);else{static const char *const modes[]={"UP","DN","UD","DU","BOUNCE","OUT","IN","PEDAL","WALK"};str_cpy(v,modes[clamp((val-1)/7,0,8)],sizeof v);fmt_int(b,(val-1)%7+1);str_cpy(v+str_len(v),b,sizeof v-str_len(v));}}
   else if(id==P_DOCT)str_cpy(v,((const char *const[]){"1ST","2ND","3RD","4TH","5TH","6TH","7TH","8VE","3/4","3/5","4/5","2/3","TRIAD","5/4","8/3","3/4/5"})[clamp(val,0,15)],sizeof v);
@@ -485,9 +488,36 @@ static void drift_columns(void){
   if(drift_page==D_FX || drift_page==D_SPACE || drift_page==D_TYPES || drift_page==D_TAPE || drift_page==D_FILTER){
    uint32_t h=d->max>d->min?(uint32_t)(val-d->min)*(drift_page==D_FILTER?42u:94u)/(d->max-d->min):0;
    if(id==P_DR2)h=drift_time_index(val)*94u/(sizeof D_TIME_ORDER-1u);
-   drift_line(x+9,196,x+45,196,65535);if(h)lcd_fill(x+18,196-h,18,h,65535);
+   if(h)lcd_fill(x+18,196-h,18,h,65535);
   }
  }
+}
+static char dr_overlay_name[32],dr_overlay_value[32];
+static uint32_t dr_overlay_until;
+static void drift_parameter_overlay(uint32_t k){
+ if(!dr_global.overlay){dr_overlay_until=0;return;}
+ const char *label="",*unit="";int16_t *p=trk[0].p;uint32_t id=255;
+ dr_overlay_value[0]=0;
+ if(k>=4){label=k==4?"LOWPASS":k==5?"BPM":"PATCH";if(k==4){param_format(drift_desc(P_E4),p[P_E4],dr_overlay_value,&unit);str_cpy(dr_overlay_value+str_len(dr_overlay_value),unit,32-str_len(dr_overlay_value));}else if(k==5)fmt_int(dr_overlay_value,song.g[G_BPM]);else drift_name(drift_id(),dr_overlay_value);}
+ else if(drift_page==D_GLOBAL){label=((const char*[]){"TEMPO MODE","BPM","SCALE MODE","PARAMETER OVERLAY"})[k];if(k==1){if(dr_global.bpm_patch)return;fmt_int(dr_overlay_value,dr_global.bpm);}else str_cpy(dr_overlay_value,k==3?(dr_global.overlay?"ON":"OFF"):(k==0?dr_global.bpm_patch:dr_global.scale_patch)?"PATCH":"GLOBAL",32);}
+ else if(drift_page==D_CONNECT){if(k)return;label="USB MODE";
+#if FELUCCA_USB_HOST
+ str_cpy(dr_overlay_value,usb_host_active()?"HOST":"DEVICE",32);
+#else
+ str_cpy(dr_overlay_value,"DEVICE",32);
+#endif
+ }
+ else if(drift_page==D_ARP){label=((const char*[]){"ARPEGGIO","TYPE","OCTAVES","NOTES"})[k];if(k==0)str_cpy(dr_overlay_value,p[P_AMODE]?(p[P_AHOLD]?"LATCH":"ON"):"OFF",32);if(k==1)str_cpy(dr_overlay_value,DR_ARP_NAMES[clamp(p[P_DATYPE],0,12)],32);if(k==2)fmt_int(dr_overlay_value,p[P_AOCT]);if(k==3)str_cpy(dr_overlay_value,N_ARPNOTES[clamp(p[P_ARATE],0,17)],32);}
+ else if(drift_page==D_SEQSET){if(k)return;label="SEQUENCER";str_cpy(dr_overlay_value,((const char*[]){"EUCLIDEAN","STEP","TAPE LOOP"})[clamp(p[P_DMODE],0,2)],32);}
+ else if(drift_page==D_SEQ1&&p[P_DMODE]){if(p[P_DMODE]==1){label=((const char*[]){"STEP","MICROSTEP","NOTE LENGTH","TOTAL STEPS"})[k];fmt_int(dr_overlay_value,k==0?dr_step+1:k==1?dr_micro+1:k==2?p[P_DGATE]:p[P_DSTEPS]);}else{if(k==2)return;label=k==0?"RECORD":k==1?"OVERWRITE":"BARS";if(k==3)fmt_int(dr_overlay_value,p[P_DLEN]);else str_cpy(dr_overlay_value,p[k==0?P_DREC:P_DOVER]?"ON":"OFF",32);}}
+ else{id=D_PARAMS[drift_page][k];if(id==255)return;label=D_LABEL[drift_page][k];if(drift_page==D_OSC&&p[P_E0]>=10&&k>0&&k<3)label=k==1?(p[P_E0]>=12?"TEXTURE":"MATERIAL"):(p[P_E0]>=12?"SOFT":"DAMP");if(id==P_D2T){fmt_int(dr_overlay_value,p[id]-64);unit="st";}else param_format(drift_desc(id),p[id],dr_overlay_value,&unit);if(str_len(dr_overlay_value)+str_len(unit)<31)str_cpy(dr_overlay_value+str_len(dr_overlay_value),unit,32-str_len(dr_overlay_value));}
+ str_cpy(dr_overlay_name,label,32);dr_overlay_until=fm1_ms+800u;drift_overlay=0;
+}
+static void drift_draw_parameter_overlay(void){
+ if(!dr_global.overlay||!dr_overlay_until||(int32_t)(dr_overlay_until-fm1_ms)<=0)return;
+ lcd_fill(7,88,226,110,65535);lcd_fill(8,89,224,108,0);
+ draw_text_line(12,101,216,text_w(&AF_M,dr_overlay_name)<=216?&AF_M:&AF_S,dr_overlay_name,65535,0,1);
+ draw_text_line(12,139,216,text_w(&AF_L,dr_overlay_value)<=216?&AF_L:&AF_M,dr_overlay_value,65535,0,1);
 }
 static void drift_octave_label(void){
  char b[16],n[8];str_cpy(b,song.octave>0?"OCT +":"OCT ",sizeof b);
@@ -568,7 +598,7 @@ static void drift_draw(void){
  lcd_fill(12,205,216,1,65535);drift_name(drift_id(),b);if(drift_dirty||dr_pattern_dirty)str_cpy(b+str_len(b)," *",sizeof b-str_len(b));draw_text_line(12,212,158,&AF_S,b,65535,0,0);
  if(song.playing){uint32_t len=drift_loop_samples();lcd_fill(12,237,216u*drift_gen.pos/len,2,65535);}
  if(ui.msg_t){lcd_fill(0,205,240,35,0);draw_text_line(12,212,158,&AF_S,ui.msg,65535,0,0);ui.msg_t--;}
- drift_octave_label();drift_frame_end();
+ drift_octave_label();drift_draw_parameter_overlay();drift_frame_end();
 }
 static void drift_leds(void) {
  uint32_t b,k;uint8_t nl[FM1_NCOL]={0},nd[FM1_NCOL]={0},mid[FM1_NCOL]={0};static uint8_t ready;

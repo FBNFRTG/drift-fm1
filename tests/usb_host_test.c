@@ -1235,8 +1235,22 @@ static void test_mode_lifecycle(void)
     puts("USB host: mode API, audio/CDC stop, link generation, retry exclusion and detach: OK");
 }
 
+#if FELUCCA_UAC
+#include "../firmware/src/drift_usb_audio.c"
+static void test_drift_audio_level(void){
+ int32_t q15[64];for(int i=0;i<32;i++){q15[i*2]=16384;q15[i*2+1]=-16384;}
+ memset(&uac,0,sizeof uac);ua_w=ua_r=0;uac.feed=1;
+ drift_uac_tap(q15,32);assert(ua_w==32);
+ for(int i=0;i<32;i++){assert((int16_t)ua_ring[i]==8192);assert((int16_t)(ua_ring[i]>>16)==-8192);}
+ assert(q15[0]==16384&&q15[1]==-16384);
+ puts("DRIFT USB audio: mixer Q15 reaches driver ring at correct 16-bit stereo level, source unchanged: OK");
+}
+#endif
 int main(void)
 {
+#if FELUCCA_UAC
+    test_drift_audio_level();
+#endif
     devices_init();
     test_parse();
     test_device_mode_untouched();

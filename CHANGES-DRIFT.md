@@ -1,5 +1,15 @@
 # DRIFT changelog
 
+## 1.1.1 — Session restore, audio and UI
+
+- Restore the last session automatically after a silent idle pause: patch, edits, active pattern, global settings, page, octave and USB mode. HOME held at boot bypasses restore.
+- Fix mixer Q15 to USB driver 24-bit conversion, correcting attenuated USB audio.
+- Extend LFO to 180 seconds/cycle without changing existing rate values; add LOWPASS destination.
+- Expose VEIL and REED on OSC1 as well as OSC2.
+- GLO K4 parameter overlay with an outlined black popup and 800 ms timeout.
+- Remove bar baselines. Preserve named patch/sample layout.
+- USB host with SMK25 confirmed by user on 1.1.0; exact 1.1.1 hardware test pending.
+
 ## 1.1.0 — USB MIDI host
 
 - Port USB device/host driver from felucca-bsp 1469240242ff4bd7a5d8b0fe4ea910cb3c894daa; retain MPL notices. Add GLO 2/2 CONNECTIONS, explicit DEVICE/HOST selection and status/name. Boot remains DEVICE; loader is host-disabled.

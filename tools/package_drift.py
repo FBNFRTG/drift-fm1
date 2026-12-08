@@ -4,9 +4,9 @@
 from pathlib import Path
 import hashlib,html,json,shutil,zipfile
 SRC=Path(__file__).resolve().parents[1]
-OUT=SRC/'build'/'drift-1.1.0-website'
+OUT=SRC/'build'/'drift-1.1.1-website'
 SITE=OUT/'upload'
-VERSION='1.1.0';PRODUCT='FM-1_983';BASE='https://www.fbnfrtg.de/tools/fm1/drift/'
+VERSION='1.1.1';PRODUCT='FM-1_983';BASE='https://www.fbnfrtg.de/tools/fm1/drift/'
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def zip_tree(path,root,prefix='',skip=()):
  with zipfile.ZipFile(path,'w',zipfile.ZIP_DEFLATED) as z:
@@ -38,8 +38,8 @@ sourcezip=DL/f'drift-{VERSION}-source.zip'
 with zipfile.ZipFile(sourcezip,'w',zipfile.ZIP_DEFLATED) as z:
  for p in sorted(SRC.rglob('*')):
   rel=p.relative_to(SRC)
-  if p.is_file() and not any(x in rel.parts for x in ('build','.git','__pycache__','.DS_Store')) and not p.name.endswith(('.log','.f32','.pyc')) and not p.name.startswith(('drift-tests-','drift100-','drift101-','drift110-')) and not (p.parent==SRC and p.name.startswith('drift-') and p.suffix=='.txt'):z.write(p,f'drift-{VERSION}-source/'+str(rel))
-manifest={'name':'DRIFT','version':VERSION,'date':'2026-12-03','author':'Fabian Freitag','device':'M-VAVE FM-1','identity':PRODUCT,'loader_identity':'ota-'+PRODUCT,'license':'GPL-3.0-only','homepage':BASE,'play':BASE+'webplayer/','installer':BASE+'webplayer/install/','firmware':{'url':BASE+'downloads/'+fw.name,'bytes':m['bytes'],'sha256':m['sha256']},'source':{'url':BASE+'downloads/'+sourcezip.name,'bytes':sourcezip.stat().st_size,'sha256':sha(sourcezip)},'image':BASE+'assets/drift-sequence.png','hardware_test_status':'pending for exact release 1.1.0','software_test_status':'passed for new 1.1.0 binaries; see validation logs in complete bundle','compatibility':'Patch/sample layout retained; new Step/Tape banks use the four legacy project areas. Backup v2 includes patterns. Other firmware data is not guaranteed compatible.','hub_status':'not submitted; no approval claimed'}
+  if p.is_file() and not any(x in rel.parts for x in ('build','.git','__pycache__','.DS_Store')) and not p.name.endswith(('.log','.f32','.pyc')) and not p.name.startswith(('drift-tests-','drift100-','drift101-','drift110-','drift111-')) and not (p.parent==SRC and p.name.startswith('drift-') and p.suffix=='.txt'):z.write(p,f'drift-{VERSION}-source/'+str(rel))
+manifest={'name':'DRIFT','version':VERSION,'date':'2026-12-03','author':'Fabian Freitag','device':'M-VAVE FM-1','identity':PRODUCT,'loader_identity':'ota-'+PRODUCT,'license':'GPL-3.0-only','homepage':BASE,'play':BASE+'webplayer/','installer':BASE+'webplayer/install/','firmware':{'url':BASE+'downloads/'+fw.name,'bytes':m['bytes'],'sha256':m['sha256']},'source':{'url':BASE+'downloads/'+sourcezip.name,'bytes':sourcezip.stat().st_size,'sha256':sha(sourcezip)},'image':BASE+'assets/drift-sequence.png','hardware_test_status':'pending for exact release 1.1.1','software_test_status':'passed for new 1.1.1 binaries; see validation logs in complete bundle','compatibility':'Patch/sample layout retained; new Step/Tape banks use the four legacy project areas. Backup v2 includes patterns. Other firmware data is not guaranteed compatible.','hub_status':'not submitted; no approval claimed'}
 manifest['web_tools_updated']='2026-12-03'
 manifest['backup_tool']=BASE+'webplayer/backup/'
 manifest['backup_tool_test_status']='native firmware capture and web protocol tests passed; physical FM-1 test pending'
@@ -81,7 +81,7 @@ Data: no patch/sample address or record-size changes from DRIFT 0.8; new CHAOS u
 # A release bundle contains source, binaries, usable web tools, manual and validation.
 complete=DL/f'drift-{VERSION}-complete.zip'
 with zipfile.ZipFile(complete,'w',zipfile.ZIP_DEFLATED) as z:
- z.write(fw,'firmware/'+fw.name);z.write(SRC/'build/felucca.bin','firmware/drift-fm1-1.1.0.bin')
+ z.write(fw,'firmware/'+fw.name);z.write(SRC/'build/felucca.bin','firmware/drift-fm1-1.1.1.bin')
  with zipfile.ZipFile(sourcezip) as s:
   for name in s.namelist():z.writestr('source/'+name.split('/',1)[1],s.read(name))
  for p in sorted(SITE.rglob('*')):
@@ -93,7 +93,7 @@ with zipfile.ZipFile(complete,'w',zipfile.ZIP_DEFLATED) as z:
  z.writestr('website/downloads/SHA256SUMS.txt',''.join(f'{sha(p)}  {p.name}\n' for p in (fw,sourcezip)))
  for p in [SRC/'drift-build.log',SRC/'drift-wasm.log',SRC/'VALIDATION.md']:
   if p.is_file() and p.suffix in ('.txt','.log','.md'):z.write(p,'validation/'+p.name)
- z.writestr('README.txt','DRIFT 1.1.0. Firmware: firmware/drift-fm1-1.1.0.fwsc. Complete buildable source: source/. The full uploadable project website is supplied separately as drift-1.1.0-website.zip. Browser tools in website/webplayer/ require an HTTP server or HTTPS hosting; open website/manual.html for the manual. See source/BUILDING.md and source/README-DRIFT.md.\n')
+ z.writestr('README.txt','DRIFT 1.1.1. Firmware: firmware/drift-fm1-1.1.1.fwsc. Complete buildable source: source/. The full uploadable project website is supplied separately as drift-1.1.1-website.zip. Browser tools in website/webplayer/ require an HTTP server or HTTPS hosting; open website/manual.html for the manual. See source/BUILDING.md and source/README-DRIFT.md.\n')
 (DL/'SHA256SUMS.txt').write_text(''.join(f'{sha(p)}  {p.name}\n' for p in (fw,sourcezip,complete)))
 # Self-hosted Apache support, scoped to this folder. No third-party traffic required.
 (SITE/'.htaccess').write_text('''DirectoryIndex index.html
@@ -107,7 +107,7 @@ with zipfile.ZipFile(complete,'w',zipfile.ZIP_DEFLATED) as z:
  </FilesMatch>
 </IfModule>
 ''')
-(OUT/'START-HERE-DE.txt').write_text('''DRIFT 1.1.0 — Website hochladen
+(OUT/'START-HERE-DE.txt').write_text('''DRIFT 1.1.1 — Website hochladen
 
 1. Den INHALT des Ordners upload in /tools/fm1/drift/ auf deinem Webspace kopieren.
    Nicht den Ordner upload selbst hochladen. index.html muss direkt unter /tools/fm1/drift/ liegen.
@@ -116,15 +116,15 @@ with zipfile.ZipFile(complete,'w',zipfile.ZIP_DEFLATED) as z:
 3. https://www.fbnfrtg.de/tools/fm1/drift/ öffnen, ggf. Browsercache leeren.
    Der bisherige Link /tools/fm1/drift/webplayer/ bleibt erhalten.
 4. Installer: /tools/fm1/drift/webplayer/install/
-   Download: /tools/fm1/drift/downloads/drift-fm1-1.1.0.fwsc
-   Identität: FM-1_983. Loader: ota-FM-1_983. Versionsnummer: 1.1.0.
+   Download: /tools/fm1/drift/downloads/drift-fm1-1.1.1.fwsc
+   Identität: FM-1_983. Loader: ota-FM-1_983. Versionsnummer: 1.1.1.
 
 Die Website benötigt keine Datenbank, kein npm und kein PHP. HTTPS ist für Web-MIDI notwendig.
 Die optionale .htaccess legt index.html als Startdatei und den WASM-MIME-Typ fest.
 Falls dein Hoster .htaccess-Anweisungen ablehnt (HTTP 500), .htaccess entfernen und
 application/wasm als MIME-Typ für .wasm im Hosting-Panel setzen lassen.
 
-Vor der Hub-Einreichung die neue 1.1.0-Datei auf dem realen FM-1 testen:
+Vor der Hub-Einreichung die neue 1.1.1-Datei auf dem realen FM-1 testen:
 Installation aus V15, Installation aus anderer Firmware, USB-Identität FM-1_983,
 Wechsel von DRIFT zu anderer Firmware, Wiederaufnahme/Recovery. Vorher Daten sichern.
 Die Website kennzeichnet diese Hardwaretests ehrlich als ausstehend.
@@ -142,14 +142,14 @@ anders speichern oder überschreiben. Der Identitätswechsel allein verschiebt k
 Dateien aus früheren Releases dürfen als Archiv erhalten bleiben. Neue Installationen
 verwenden ausschließlich das neue Manifest und die zugehörige Firmware.
 ''')
-zip_tree(SRC/'build/drift-1.1.0-website.zip',OUT)
-print(SRC/'build/drift-1.1.0-website.zip')
+zip_tree(SRC/'build/drift-1.1.1-website.zip',OUT)
+print(SRC/'build/drift-1.1.1-website.zip')
 print(json.dumps(m))
 
 # Primary delivery: exactly the two requested upload folders.
-with zipfile.ZipFile(SRC/'build/drift-1.1.0-github-web.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(SRC/'build/drift-1.1.1-github-web.zip','w',zipfile.ZIP_DEFLATED) as z:
  with zipfile.ZipFile(sourcezip) as q:
   for name in q.namelist():z.writestr('github/'+name.split('/',1)[1],q.read(name))
  for p in sorted(SITE.rglob('*')):
   if p.is_file():z.write(p,'web/'+str(p.relative_to(SITE)))
-print(SRC/'build/drift-1.1.0-github-web.zip')
+print(SRC/'build/drift-1.1.1-github-web.zip')

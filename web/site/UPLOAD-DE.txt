@@ -1,10 +1,10 @@
-DRIFT 1.1.0
+DRIFT 1.1.1
 
 Den gesamten Inhalt des Ordners web nach /tools/fm1/drift/ hochladen und vorhandene gleichnamige Dateien ersetzen. Unterordner beibehalten, einschließlich .htaccess. Alte Downloadarchive dürfen als Archiv bestehen bleiben.
 
 github enthält den vollständigen Quellcode, Dokumentation und Tests für das Repository FBNFRTG/drift-fm1. COMMIT-SUMMARY.txt enthält einen Vorschlag für die Commit-Zusammenfassung.
 
-Firmware: downloads/drift-fm1-1.1.0.fwsc
+Firmware: downloads/drift-fm1-1.1.1.fwsc
 Webplayer: webplayer/index.html
 Installer: webplayer/install/index.html
 Manual: manual.html

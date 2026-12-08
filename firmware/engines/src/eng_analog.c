@@ -285,7 +285,7 @@ static const engine_t ENG_ANALOG = {
 #endif
     .page_title = {"OSC", "FLT"},
     .edit = {
-        {"WAVE", F_ENUM, 0, 13, 0, N_ANALOG_WAVE, 0},
+        {"WAVE", F_ENUM, 0, 15, 0, N_ANALOG_WAVE, 0},
         {"DTN", F_INT, 0, 127, 10, 0, "ct"},
         {"MIX", F_PCT, 0, 127, 64, 0, 0},
         {"NOIS", F_PCT, 0, 127, 0, 0, 0},

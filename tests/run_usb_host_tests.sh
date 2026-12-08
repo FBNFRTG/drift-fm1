@@ -3,10 +3,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build
-for mode in host audio name device loader; do
+for mode in host audio audio48 name device loader; do
  flags=''
  case "$mode" in
  audio) flags='-DTEST_UAC=1';;
+ audio48) flags='-DTEST_UAC=1 -DTEST_48K=1';;
  name) flags='-DFELUCCA_USB_HOST_NAME=1';;
  device) flags='-DTEST_HOST=0';;
  loader) flags='-DFELUCCA_LOADER=1';;

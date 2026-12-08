@@ -1,1 +1,1 @@
-Add experimental USB MIDI host mode with GLO connection controls
+Restore sessions, fix USB audio level and expand LFO and parameter overlays

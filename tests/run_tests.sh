@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build
-cc -O2 -ffunction-sections -fdata-sections -Wl,--gc-sections -ffp-contract=off -w -Ibuild/gen -Ifirmware/src '-DFELUCCA_VERSION="DRIFT 1.1.0"' -o build/drift-backup-firmware-test tests/drift_backup_firmware_test.c -lm
+cc -O2 -ffunction-sections -fdata-sections -Wl,--gc-sections -ffp-contract=off -w -Ibuild/gen -Ifirmware/src '-DFELUCCA_VERSION="DRIFT 1.1.1"' -o build/drift-backup-firmware-test tests/drift_backup_firmware_test.c -lm
 build/drift-backup-firmware-test
 node web/backup/test.mjs
 node tests/backup_native_test.mjs
@@ -30,6 +30,8 @@ cc -O2 -ffp-contract=off -w -Ibuild/gen -Ifirmware/src -o build/drift101-ui-test
 build/drift101-ui-test
 cc -O2 -ffp-contract=off -w -Ibuild/gen -Ifirmware/src -o build/drift110-test tests/drift110_test.c -lm
 build/drift110-test
+cc -O2 -ffp-contract=off -w -Ibuild/gen -Ifirmware/src -o build/drift111-test tests/drift111_test.c -lm
+build/drift111-test
 cc -O2 -o build/ota-test tests/ota_test.c
 build/ota-test build/felucca.fwsc
 cc -O2 -o build/ldr-test tests/ldr_test.c

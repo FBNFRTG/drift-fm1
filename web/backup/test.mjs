@@ -26,7 +26,7 @@ await restore(request,backup);
 await assert.rejects(restore(async(cmd,a)=>cmd===67?[a[0],a[1],4]:request(cmd,a),backup));
 console.log('PASS: capture read-only; exact restore of patches/settings/sample audio; empty slots; CRC, encoding, identity, duplicate/missing objects, offset and ACK errors; disconnect abort and retry.');
 
-await assert.rejects(list(async()=>[1,2,0]),/Install DRIFT 1.1.0/);
+await assert.rejects(list(async()=>[1,2,0]),/Install DRIFT 1.1.1/);
 await assert.rejects(list(async()=>[1,3,0]),/Device is busy/);
 await assert.rejects(list(async()=>[1,1,0]),/device status 1/);
 await assert.rejects(list(async()=>[1,0,13]),/Incomplete backup catalogue/);

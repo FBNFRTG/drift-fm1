@@ -214,6 +214,7 @@ static uint32_t ed_bk_write(const uint8_t *a, uint32_t n)
     if (a[0] == 2u) {
         if (n != 2u) return 1;
         if (ed_flash_stop()) return 3;
+        if(drift_session_invalidate())return 4;
         uint32_t rc = ed_bk_commit(); ed_bk_put = 0; return rc;
     }
     if (n < 9u || a[6] > 15u || ed_bk_r32(a + 2) != ed_bk_pos) return 1;
